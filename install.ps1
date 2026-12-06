@@ -1,17 +1,19 @@
-﻿<#
+<#
 .SYNOPSIS
     Install the mcm-summary-sheet agent skill.
 
 .DESCRIPTION
-    Copies this skill into your agent skills directory (default:
-    %USERPROFILE%\.dsh\skills\mcm-summary-sheet).
+    Copies this skill into a skills directory that your agent scans.
+    If -Target is omitted, the script picks the first existing directory
+    among ~/.claude/skills, ~/.agents/skills (and a few other known names),
+    falling back to ~/.agents/skills/mcm-summary-sheet.
 
     Two modes:
       1. Run from a cloned/downloaded repo:  .\install.ps1
       2. Run from anywhere (clones first):   irm <raw url>/install.ps1 | iex
 
 .PARAMETER Target
-    Destination skill folder. Defaults to $env:USERPROFILE\.dsh\skills\mcm-summary-sheet
+    Destination skill folder. Defaults to an auto-detected skills directory.
 
 .PARAMETER Repo
     Git URL used when the script is not running inside a checkout.
@@ -28,9 +30,24 @@ param(
 
 $ErrorActionPreference = "Stop"
 $SkillName = "mcm-summary-sheet"
+$HomeDir = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
+
+function Get-SkillRootCandidates {
+    $list = @()
+    if ($env:CLAUDE_CONFIG_DIR) { $list += (Join-Path $env:CLAUDE_CONFIG_DIR "skills") }
+    foreach ($name in @(".claude", ".agents", ".dsh", ".cursor", ".codex")) {
+        $list += (Join-Path $HomeDir "$name\skills")
+    }
+    $list
+}
 
 if (-not $Target) {
-    $Target = Join-Path $env:USERPROFILE ".dsh\skills\$SkillName"
+    $root = $null
+    foreach ($cand in Get-SkillRootCandidates) {
+        if (Test-Path -LiteralPath $cand) { $root = $cand; break }
+    }
+    if (-not $root) { $root = Join-Path $HomeDir ".agents\skills" }
+    $Target = Join-Path $root $SkillName
 }
 $Target = [IO.Path]::GetFullPath($Target)
 

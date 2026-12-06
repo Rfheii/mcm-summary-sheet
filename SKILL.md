@@ -157,8 +157,7 @@ python scripts/make_summary.py build draft.json -o Summary_Sheet.docx
 ```
 
 生成件已内置页眉三栏、12 pt Times New Roman、1 英寸页边距、标题与 Summary 标签。
-若终端没有 `python` 命令，直接用 DSH 自带解释器（已装 python-docx、Pillow）：
-`C:\Users\Lenovo\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe`。
+若系统没有 `python` 命令，改用任意 Python 3.9+ 解释器，并确保已安装 `python-docx` 与 `Pillow`。
 
 **Step 7 — 目视确认单页（关键）**
 本机没有 Word/LibreOffice 时，用同版式的 96 dpi 模拟渲染判断是否溢出：
@@ -225,7 +224,6 @@ python scripts/make_summary.py check Summary_Sheet.docx --strict # 低于阈值�
 - `scripts/preview_page.py` — 96 dpi 单页版式模拟渲染，先于 Word 发现溢出
 - `assets/example.json` — 可直接构建的示例（城市交通优化，三任务，98 分）
 
-## 10. 安装范围
+## 10. 安装位置
 
-本 skill 位于 `<项目>/.dsh/skills/mcm-summary-sheet/`，只在该项目内被自动发现。
-若希望所有项目都能调用，把整个目录复制到 `%USERPROFILE%\.dsh\skills\` 即可（同名目录优先取项目级）。
+本 skill 需要放在所用 agent 的 skills 目录下：全局通常为 `~/.agents/skills/` 或 `~/.claude/skills/`，项目级为 `<项目>/.agents/skills/`。同名技能以项目级优先，具体目录名以该 agent 的文档为准。目录名建议与 `name` 字段一致，否则 `/` 菜单中的名称可能对不上。

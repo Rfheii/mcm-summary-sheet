@@ -1,17 +1,28 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 # Install the mcm-summary-sheet agent skill.
 #
 #   ./install.sh                          # from a checkout
 #   curl -fsSL <raw>/install.sh | bash    # remote one-liner
 #
 # Env:
-#   SKILL_DIR  destination (default: ~/.dsh/skills/mcm-summary-sheet)
+#   SKILL_DIR  destination (default: first existing skills dir, else ~/.agents/skills/mcm-summary-sheet)
 #   REPO       git url used when not running inside a checkout
 set -euo pipefail
 
 SKILL_NAME="mcm-summary-sheet"
 REPO="${REPO:-https://github.com/Rfheii/mcm-summary-sheet.git}"
-TARGET="${SKILL_DIR:-$HOME/.dsh/skills/$SKILL_NAME}"
+
+detect_skill_root() {
+    local d
+    for d in "${CLAUDE_CONFIG_DIR:+$CLAUDE_CONFIG_DIR/skills}" \
+             "$HOME/.claude/skills" "$HOME/.agents/skills" "$HOME/.dsh/skills" \
+             "$HOME/.cursor/skills" "$HOME/.codex/skills"; do
+        [ -n "$d" ] && [ -d "$d" ] && { printf '%s' "$d"; return; }
+    done
+    printf '%s' "$HOME/.agents/skills"
+}
+
+TARGET="${SKILL_DIR:-$(detect_skill_root)/$SKILL_NAME}"
 
 say()  { printf '%s\n' "$*"; }
 warn() { printf '  ! %s\n' "$*" >&2; }
