@@ -6,7 +6,7 @@
 [![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
 [![Agent Skill](https://img.shields.io/badge/agent-skill-7c3aed.svg)](SKILL.md)
 
-![preview](assets/preview.png)
+![preview](preview.png)
 
 ---
 
