@@ -1,0 +1,21 @@
+{
+  "year": "2027",
+  "contest": "MCM/ICM",
+  "problem": "B",
+  "control_number": "2300000",
+  "title": "Balancing Mobility and Cost: An Integrated Framework for Urban Transportation Optimization",
+  "summary": [
+    "Rapid urbanization has intensified the imbalance between transportation demand and infrastructure capacity, creating significant challenges for sustainable urban mobility and equitable access to public services. To address this issue, we develop an integrated modeling framework that links traffic demand forecasting, multi-objective resource allocation, and scenario-based sensitivity analysis, so that downstream decisions rest on quantified demand rather than static historical averages.",
+    "For Task 1, we construct a Random Forest model to capture the nonlinear relationships among historical traffic flows, weather conditions, and temporal characteristics. Using five years of hourly observations, the model achieves a mean absolute percentage error (MAPE) of 4.8% on the held-out test set, compared with 6.1% for the linear regression baseline, and explains 91.3% of the variance in peak-hour demand. Further analysis identifies commuting patterns, population density, and rainfall intensity as the dominant factors associated with transportation demand, which provides the input variables required by the subsequent allocation model.",
+    "For Task 2, using the predicted traffic demand as input, we formulate a multi-objective optimization model that balances commuting efficiency and operational costs under fleet-size, budget, and service-coverage constraints. A nondominated sorting genetic algorithm (NSGA-II) is employed to generate a Pareto front of 42 alternative allocation strategies, and select a compromise solution by minimizing the maximum normalized deviation from the ideal point. Compared with the current allocation, the selected solution reduces average commuting time by 12.6% while increasing operational costs by only 3.2%, and the greatest improvements are observed in areas with limited public transportation services.",
+    "For Task 3, we evaluate the robustness of the recommended strategy through sensitivity and uncertainty analysis under varying demand and budget scenarios. When transportation demand fluctuates within 15% of its baseline level, the proposed allocation consistently yields shorter average commuting times than the original allocation, and a 1,000-run Monte Carlo simulation keeps the improvement positive in 94.2% of draws. However, the advantage narrows when the budget is cut by more than 20%.",
+    "Based on these findings, we recommend prioritizing transportation investment in underserved areas and dynamically adjusting service capacity according to predicted demand. The proposed framework provides a quantitative basis for urban transportation planning under resource constraints, although its applicability depends on high-resolution mobility data and stable traveler preferences."
+  ],
+  "keywords": [
+    "Traffic Demand Forecasting",
+    "Random Forest",
+    "Multi-objective Optimization",
+    "NSGA-II",
+    "Monte Carlo Simulation"
+  ]
+}
