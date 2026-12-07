@@ -2,6 +2,28 @@
 
 All notable changes to this skill.
 
+## [0.1.2] - 2026-12-07
+
+### Changed
+- `check` is now **Level 1 only**: it returns PASS / WARN / FAIL per item (page, words, structure, keywords, numbers, task coverage, forbidden elements, COMAP header, page setup, font) and no longer prints a 0–100 total by default. A single number made a form-compliant but shallow abstract look "excellent".
+- New `--review PATH` writes the **Level 2 worksheet**: six dimensions (research logic, model justification, result interpretation, evidence consistency, contribution, scientific expression), 1–5 each, every score requiring a quoted sentence.
+- New docx structure checks: COMAP three-column header table, Letter page size, 1-inch margins, 12 pt Times New Roman.
+- The old heuristic total is still available behind `--score`, explicitly labelled form-only.
+- `SKILL.md`: added §0.5 two-level model; Steps 8/9 split into form check and quality review.
+- `README.md`: two-level model section, directory-structure section, install rewritten around the git-free one-liner.
+- `scripts/preview_page.py` now accepts a generated `.docx` as well as the draft JSON (the README already documented the docx form).\n- `references/checklist.md`: final routine now ends with the Level 2 worksheet.
+
+### Removed
+- "85 分通过 / 总分 100" wording across all docs.
+
+## [0.1.1] - 2026-12-06
+
+### Changed
+- `install.ps1` / `install.sh`: git is now optional — when git is missing the installer downloads the GitHub archive instead (PowerShell `Invoke-WebRequest` + `Expand-Archive`, or `curl` + `unzip` / `python3 -m zipfile`).
+- Installers auto-detect the skills directory (`$CLAUDE_CONFIG_DIR`, `~/.claude`, `~/.agents`, `~/.dsh`, `~/.cursor`, `~/.codex`), falling back to `~/.agents/skills/mcm-summary-sheet`.
+- Re-running the one-liner overwrites the previous install, so it doubles as an updater.
+- `README.md`: rewritten in a neutral tone, agent-agnostic install paths, FAQ removed; the one-liner is now the primary install method.
+
 ## [0.1.0] - 2026-12-06
 
 ### Added

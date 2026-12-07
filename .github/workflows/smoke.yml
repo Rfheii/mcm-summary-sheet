@@ -21,7 +21,7 @@ jobs:
       - name: Build the worked example
         run: python scripts/make_summary.py build assets/example.json -o demo.docx
 
-      - name: Lint (must stay >= 85 with no critical issues)
+      - name: Level 1 form check (no FAIL)
         run: python scripts/make_summary.py check demo.docx --strict --json report.json
 
       - name: Render single-page preview

@@ -5,18 +5,23 @@
 .DESCRIPTION
     Copies this skill into a skills directory that your agent scans.
     If -Target is omitted, the script picks the first existing directory
-    among ~/.claude/skills, ~/.agents/skills (and a few other known names),
+    among ~/.claude/skills, ~/.agents/skills and a few other known names,
     falling back to ~/.agents/skills/mcm-summary-sheet.
 
-    Two modes:
-      1. Run from a cloned/downloaded repo:  .\install.ps1
-      2. Run from anywhere (clones first):   irm <raw url>/install.ps1 | iex
+    Three modes:
+      1. One-liner (no git needed):
+         irm https://raw.githubusercontent.com/Rfheii/mcm-summary-sheet/main/install.ps1 | iex
+      2. Run from a cloned/downloaded repo:  .\install.ps1
+      3. Explicit target:                   .\install.ps1 -Target D:\skills\mcm-summary-sheet
+
+    Re-running the one-liner overwrites the previous install, so it doubles
+    as an updater.
 
 .PARAMETER Target
     Destination skill folder. Defaults to an auto-detected skills directory.
 
 .PARAMETER Repo
-    Git URL used when the script is not running inside a checkout.
+    Git URL used when the local folder is not available.
 
 .PARAMETER Force
     Overwrite an existing installation without asking.
@@ -31,6 +36,11 @@ param(
 $ErrorActionPreference = "Stop"
 $SkillName = "mcm-summary-sheet"
 $HomeDir = if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }
+
+try {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+}
+catch { }
 
 function Get-SkillRootCandidates {
     $list = @()
@@ -56,33 +66,68 @@ Write-Host "  mcm-summary-sheet installer" -ForegroundColor Cyan
 Write-Host "  target: $Target"
 Write-Host ""
 
-# --- locate source -----------------------------------------------------------
-$source = $null
-if ($PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot "SKILL.md")) -and
-    ($PSScriptRoot -ne $Target)) {
+# --- resolve source ----------------------------------------------------------
+$isLocal = $PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot "SKILL.md")) -and
+           ($PSScriptRoot -ne $Target)
+$tempRoot = $null
+$tempZip = $null
+
+if ($isLocal) {
     $source = $PSScriptRoot
-    Write-Host "  source: local folder ($source)"
+    Write-Host "  source: local folder"
 }
 else {
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-        throw "git is required for remote install. Install git, or download the ZIP and run .\install.ps1 inside it."
+    $tempRoot = Join-Path ([IO.Path]::GetTempPath()) ("$SkillName-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Force -Path $tempRoot | Out-Null
+
+    if (Get-Command git -ErrorAction SilentlyContinue) {
+        Write-Host "  source: cloning $Repo"
+        git clone --depth 1 --quiet $Repo $tempRoot 2>$null
+        if ($LASTEXITCODE -ne 0) { throw "git clone failed: $Repo" }
+        $source = $tempRoot
     }
-    $source = Join-Path ([IO.Path]::GetTempPath()) ("$SkillName-" + [guid]::NewGuid().ToString("N"))
-    Write-Host "  source: cloning $Repo"
-    git clone --depth 1 --quiet $Repo $source
-    if ($LASTEXITCODE -ne 0) { throw "git clone failed: $Repo" }
+    else {
+        $archive = ($Repo -replace '\.git$', '') -replace '^https://github\.com/', 'https://codeload.github.com/'
+        $archive = "$archive/zip/refs/heads/main"
+        $tempZip = "$tempRoot.zip"
+        Write-Host "  source: downloading archive"
+        if ($env:MCM_SKILL_ZIP) {
+            # offline / testing hook: use a local archive instead of the network
+            Copy-Item -LiteralPath $env:MCM_SKILL_ZIP -Destination $tempZip -Force
+        }
+        else {
+            try {
+                Invoke-WebRequest -Uri $archive -OutFile $tempZip -UseBasicParsing
+            }
+            catch {
+                throw "download failed: $archive`n$($_.Exception.Message)"
+            }
+        }
+        Expand-Archive -LiteralPath $tempZip -DestinationPath $tempRoot -Force
+        $inner = Get-ChildItem -LiteralPath $tempRoot -Directory | Select-Object -First 1
+        if ($inner) {
+            $source = $inner.FullName
+        }
+        elseif (Test-Path (Join-Path $tempRoot "SKILL.md")) {
+            $source = $tempRoot
+        }
+        else {
+            throw "archive layout unexpected: SKILL.md not found"
+        }
+    }
 }
 
 # --- guard existing install --------------------------------------------------
 if (Test-Path $Target) {
     $hasSkill = Test-Path (Join-Path $Target "SKILL.md")
-    if ($hasSkill -and -not $Force) {
-        Write-Host "  ! already installed. Re-run with -Force to overwrite." -ForegroundColor Yellow
-        return
-    }
     if (-not $hasSkill) {
         throw "Refusing to delete $Target : it exists but does not look like a skill folder (no SKILL.md). Remove it manually or pick -Target."
     }
+    if (-not $Force -and $isLocal) {
+        Write-Host "  ! already installed. Re-run with -Force to overwrite." -ForegroundColor Yellow
+        return
+    }
+    Write-Host "  updating existing install"
     Remove-Item -LiteralPath $Target -Recurse -Force
 }
 
@@ -92,9 +137,8 @@ New-Item -ItemType Directory -Force -Path $Target | Out-Null
 Get-ChildItem -LiteralPath $source -Force | Where-Object { $_.Name -ne ".git" } |
     Copy-Item -Destination $Target -Recurse -Force
 
-if ($source -ne $PSScriptRoot -and (Test-Path $source)) {
-    Remove-Item -LiteralPath $source -Recurse -Force
-}
+if ($tempRoot -and (Test-Path $tempRoot)) { Remove-Item -LiteralPath $tempRoot -Recurse -Force }
+if ($tempZip -and (Test-Path $tempZip)) { Remove-Item -LiteralPath $tempZip -Force }
 
 if (-not (Test-Path (Join-Path $Target "SKILL.md"))) { throw "install failed: SKILL.md missing" }
 

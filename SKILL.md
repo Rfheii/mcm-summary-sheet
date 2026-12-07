@@ -1,6 +1,6 @@
 ---
 name: mcm-summary-sheet
-description: 撰写、改写与校验 MCM/ICM（美赛）第一页 Summary Sheet 摘要页。当任务涉及美赛摘要页、summary sheet、O 奖风格英文执行摘要、把论文成果压缩成一页、按 COMAP 单页模板生成 docx，或检查摘要是否单页合规/有定量结果/与正文一致时调用。内置五段式框架、17 组高频句式、八大失分点、docx 生成器与自检评分器。
+description: 撰写、改写与校验 MCM/ICM（美赛）第一页 Summary Sheet 摘要页。当任务涉及美赛摘要页、summary sheet、O 奖风格英文执行摘要、把论文成果压缩成一页、按 COMAP 单页模板生成 docx，或检查摘要是否单页合规/有定量结果/与正文一致时调用。内置五段式框架、17 组高频句式、八大失分点、docx 生成器，以及"脚本查形式 + 人工查质量"的两层审查。
 whenToUse: 用户要做美赛 summary sheet 或摘要页；已有模型与实验结果需要写成英文摘要；需要把中文论文/结果压缩成一页英文；需要检查摘要页的单页合规性、字数、定量证据、模型逻辑衔接；需要生成带 Problem Chosen / MCM-ICM Summary Sheet / Team Control Number 页眉的 docx。
 user-invocable: true
 ---
@@ -21,6 +21,19 @@ Summary Sheet 不是论文的"简介"，而是**执行摘要（Executive Summary
 
 一句话准则：**普通摘要告诉评委"你做了什么"，优秀摘要告诉评委"你做出了什么成果"。**
 摘要写的是**研究成果，不是研究计划**。
+
+## 0.5 两层质量模型（不要混用）
+
+| 层级 | 谁来做 | 判断什么 | 输出 |
+|---|---|---|---|
+| Level 1 形式合规 | 脚本 `check` | 单页、字数、段落数、关键词、数字密度、图表公式引用、页眉与字号 | PASS / WARN / FAIL |
+| Level 2 学术质量 | 人或 agent（`--review`） | 研究逻辑、模型选择理由、结果解释、证据一致性、贡献、科学表达 | 六维 1–5 分 + 原句证据 |
+
+规则：
+
+- Level 1 全 PASS **不等于**摘要优秀，只说明"形式上能交"。六维全 1 分的摘要同样能过 Level 1。
+- Level 2 每条评分必须引用摘要原句；引不出证据就记 1 分。
+- 交付时两层结果分开陈述，禁止把形式合规说成"质量达标"。
 
 ## 1. 开工前必须收集的输入
 
@@ -163,20 +176,29 @@ python scripts/make_summary.py build draft.json -o Summary_Sheet.docx
 本机没有 Word/LibreOffice 时，用同版式的 96 dpi 模拟渲染判断是否溢出：
 
 ```bash
-python scripts/preview_page.py draft.json -o preview.png
+python scripts/preview_page.py Summary_Sheet.docx -o preview.png   # 也接受 draft.json
 ```
 
 输出 `fill_ratio`（>1.0 即溢出）与 `overflow_px`；`preview.png` 可直接看版面。它按 Times New Roman 字体宽度与同一版式计算，比估算更可靠，但**最终仍以 Word 实际分页为准**。
 
-**Step 8 — 自检与返工**
+**Step 8 — 形式合规检查（Level 1）**
 
 ```bash
-python scripts/make_summary.py check Summary_Sheet.docx          # 评分报告
-python scripts/make_summary.py check Summary_Sheet.docx --strict # 低于阈值返回非零
+python scripts/make_summary.py check Summary_Sheet.docx
+python scripts/make_summary.py check Summary_Sheet.docx --strict   # 任一 FAIL 返回非零
 ```
 
-评分器检查：结构完整度、定量密度、模型衔接、验证证据、模糊表达、排版合规、单页估算。
-**通过线 85 分**；`CRITICAL` 项（非单页、含图表公式、无数字）必须清零后重跑。
+脚本只判定**形式**：单页、字数、段落数、关键词数、数字密度、每个 task 是否有数字、有无图表公式引用、页眉/字号/页边距。它**不判断学术质量**，所以输出里没有"总分"，只有 PASS / WARN / FAIL。
+
+**Step 9 — 质量审查（Level 2，不可省略）**
+
+```bash
+python scripts/make_summary.py check Summary_Sheet.docx --review review.md
+```
+
+得到六维审查表（研究逻辑、模型选择合理性、结果解释、证据一致性、贡献/创新、科学表达），逐项 1–5 分，**每条都必须引用摘要原句作为证据**，引不出证据就记 1 分。
+
+Level 1 PASS 只表示"能交"，不表示"写得好"。一份六维全 1 分的摘要照样能通过 Level 1。**不要把 Level 1 的结果说成"摘要质量达标"**，对外表述统一为"形式合规已通过，学术质量见 review.md"。
 
 ## 6. 提交前 11 问（逐项回答 yes/no）
 
@@ -213,16 +235,16 @@ python scripts/make_summary.py check Summary_Sheet.docx --strict # 低于阈值�
 
 1. `Summary_Sheet.docx`（单页、合规排版）
 2. 英文摘要正文 + 中文参考译文（便于队内核对）
-3. 一致性检查表（数字 → 正文出处）+ 自检评分报告
+3. 一致性检查表（数字 → 正文出处）+ Level 1 合规报告 + 已填写的 Level 2 审查表
 
 ## 9. 参考文件
 
 - `references/framework.md` — 五段式方法详解、每段验收标准、验证与建议写法、写作时机与 AI 提示词全文
 - `references/phrasebank.md` — 17 组高频句式、占位符万能模板、五组 before/after 对照
 - `references/checklist.md` — 提交前 11 问、排版规范、结果一致性核查表模板
-- `scripts/make_summary.py` — docx 生成器（`build`）、自检评分器（`check`）、JSON 骨架（`new`）
+- `scripts/make_summary.py` — docx 生成器（`build`）、Level 1 形式检查（`check`）、Level 2 审查表（`--review`）、JSON 骨架（`new`）
 - `scripts/preview_page.py` — 96 dpi 单页版式模拟渲染，先于 Word 发现溢出
-- `assets/example.json` — 可直接构建的示例（城市交通优化，三任务，98 分）
+- `assets/example.json` — 可直接构建的示例（城市交通优化，三任务，Level 1 全 PASS）
 
 ## 10. 安装位置
 
